@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e1013">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Resale">
+  <title>Resale tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><h1 id="page-title">Add item</h1></header>
+
+  <main>
+    <!-- ADD ITEM -->
+    <section id="view-add" class="view">
+      <form id="add-form" autocomplete="off" novalidate>
+        <label>Link <span class="opt">(or enter a brand)</span>
+          <input name="link" type="url" inputmode="url" placeholder="https://www.vinted.se/items/…">
+        </label>
+        <label>Brand
+          <input name="brand" list="dl-brand" placeholder="e.g. Apple" autocapitalize="words">
+        </label>
+        <label>Item type
+          <input name="item_type" list="dl-type" placeholder="e.g. AirPods Pro 2" autocapitalize="words">
+        </label>
+        <div class="row">
+          <label>Size
+            <input name="size" list="dl-size" placeholder="e.g. M, 38, –">
+          </label>
+          <label>Condition
+            <select name="condition">
+              <option value="">–</option>
+              <option>New with tags</option>
+              <option>New without tags</option>
+              <option>Very good</option>
+              <option>Good</option>
+              <option>Satisfactory</option>
+            </select>
+          </label>
+        </div>
+        <label>Asking price (kr)
+          <input name="asking_price" inputmode="decimal" placeholder="0">
+        </label>
+
+        <!-- Buy check: verdict from your own sales (and reference prices) -->
+        <div id="verdict" class="verdict" aria-live="polite" hidden></div>
+
+        <label class="check-row toggle">
+          <input type="checkbox" id="electronics"> Electronics
+        </label>
+        <fieldset id="checklist" class="checklist" hidden>
+          <legend>Electronics checklist</legend>
+          <div id="checklist-items"></div>
+        </fieldset>
+
+        <p id="add-error" class="form-error" role="alert"></p>
+        <div class="decide">
+          <button type="button" class="btn btn-buy" data-decision="bought">BOUGHT</button>
+          <button type="button" class="btn btn-skip" data-decision="skipped">SKIP</button>
+        </div>
+      </form>
+      <datalist id="dl-brand"></datalist>
+      <datalist id="dl-type"></datalist>
+      <datalist id="dl-size"></datalist>
+    </section>
+
+    <!-- IN STOCK -->
+    <section id="view-stock" class="view" hidden>
+      <p id="stock-summary" class="muted list-head"></p>
+      <ul id="stock-list" class="cards"></ul>
+    </section>
+
+    <!-- STATS -->
+    <section id="view-stats" class="view" hidden>
+      <div class="card hero">
+        <div class="tile-label">Total profit</div>
+        <div id="st-profit" class="hero-value">–</div>
+        <div id="st-profit-sub" class="tile-sub"></div>
+      </div>
+
+      <div class="tiles">
+        <div class="card tile">
+          <div class="tile-label">Average margin</div>
+          <div id="st-margin" class="tile-value">–</div>
+          <div id="st-margin-sub" class="tile-sub"></div>
+        </div>
+        <div class="card tile">
+          <div class="tile-label">Average days to sell</div>
+          <div id="st-days" class="tile-value">–</div>
+          <div id="st-days-sub" class="tile-sub"></div>
+        </div>
+        <div class="card tile">
+          <div class="tile-label">Cash tied up in stock</div>
+          <div id="st-cash" class="tile-value">–</div>
+          <div id="st-cash-sub" class="tile-sub"></div>
+        </div>
+        <div class="card tile">
+          <div class="tile-label">Cancellation rate</div>
+          <div id="st-cancel" class="tile-value">–</div>
+          <div id="st-cancel-sub" class="tile-sub"></div>
+        </div>
+        <div class="card tile">
+          <div class="tile-label">Skipped vs bought</div>
+          <div id="st-ratio" class="tile-value">–</div>
+          <div id="st-ratio-sub" class="tile-sub"></div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <h2>Profit by brand</h2>
+        <ul id="st-brand" class="bars"></ul>
+      </div>
+      <div class="card chart-card">
+        <h2>Profit by category</h2>
+        <ul id="st-category" class="bars"></ul>
+      </div>
+      <div class="card chart-card">
+        <h2>Longest in stock</h2>
+        <ol id="st-stuck" class="stuck"></ol>
+      </div>
+      <div id="bar-tip" class="bar-tip" role="tooltip" hidden></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view" hidden>
+      <form id="rules-form" class="card settings-card" autocomplete="off" novalidate>
+        <h2>My rules</h2>
+        <label>Minimum target margin (% on buy price)
+          <input name="min_margin_pct" inputmode="decimal">
+        </label>
+        <label>Max buy price = expected sale price ÷
+          <input name="max_buy_divisor" inputmode="decimal">
+        </label>
+        <p class="hint">These two are the same rule: ÷ 1,5 keeps a 50 % margin. Changing one updates the other.</p>
+        <label>Low value: expected to sell for under (kr)
+          <input name="low_value_kr" inputmode="decimal">
+        </label>
+        <p class="hint">Flagged “low value, probably skip”.</p>
+        <label>Flag items in stock for more than (days)
+          <input name="stuck_days" inputmode="numeric">
+        </label>
+        <label>USD → SEK rate
+          <input name="usd_to_sek" inputmode="decimal">
+        </label>
+        <p class="hint">Converts USD reference prices to kronor. Update it now and then.</p>
+        <p id="rules-error" class="form-error" role="alert"></p>
+        <button type="submit" class="btn btn-primary wide">Save rules</button>
+      </form>
+
+      <div class="card settings-card">
+        <h2>Reference prices</h2>
+        <p class="hint">Sold prices from other sources. The buy check shows them next to your own sales, and uses them for the verdict when you haven’t sold that brand + type yet.</p>
+        <ul id="ref-list" class="ref-list"></ul>
+        <details id="ref-add">
+          <summary class="btn btn-small">Add a reference price</summary>
+          <form id="ref-form" autocomplete="off" novalidate>
+            <div class="row">
+              <label>Source <input name="source" placeholder="e.g. eBay"></label>
+              <label>Brand <input name="brand" placeholder="e.g. Apple"></label>
+            </div>
+            <label>Item type <input name="item_type" placeholder="e.g. AirPods Pro 2"></label>
+            <div class="row3">
+              <label>Low <input name="low" inputmode="decimal"></label>
+              <label>High <input name="high" inputmode="decimal"></label>
+              <label>Currency
+                <select name="currency"><option>SEK</option><option>USD</option></select>
+              </label>
+            </div>
+            <label>Note <span class="opt">(optional)</span> <input name="note" placeholder="e.g. 1st gen"></label>
+            <p id="ref-error" class="form-error" role="alert"></p>
+            <button type="submit" class="btn btn-primary wide">Add reference price</button>
+          </form>
+        </details>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="view" hidden>
+      <div class="tools">
+        <button type="button" id="export-btn" class="btn btn-small">Export CSV</button>
+        <label class="btn btn-small">Import past sales
+          <input id="import-file" type="file" accept=".csv,text/csv,text/plain" hidden>
+        </label>
+      </div>
+      <p class="hint backup-hint">Your data is stored on this device only. Export a CSV now and then as a backup.</p>
+      <div id="history-filter" class="chips" role="tablist">
+        <button type="button" class="chip active" data-status="">All <span class="n"></span></button>
+        <button type="button" class="chip" data-status="sold">Sold <span class="n"></span></button>
+        <button type="button" class="chip" data-status="in_stock">In stock <span class="n"></span></button>
+        <button type="button" class="chip" data-status="skipped">Skipped <span class="n"></span></button>
+        <button type="button" class="chip" data-status="cancelled">Cancelled <span class="n"></span></button>
+      </div>
+      <ul id="history-list" class="cards"></ul>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <a href="#add" data-tab="add">Add</a>
+    <a href="#stock" data-tab="stock">In stock</a>
+    <a href="#stats" data-tab="stats">Stats</a>
+    <a href="#history" data-tab="history">History</a>
+    <a href="#settings" data-tab="settings">Settings</a>
+  </nav>
+
+  <dialog id="dialog"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/sql-wasm.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
